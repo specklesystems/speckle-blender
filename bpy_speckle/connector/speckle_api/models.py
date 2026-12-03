@@ -76,12 +76,8 @@ def create_model(account_id: str, project_id: str, model_name: str) -> Tuple[str
         except GraphQLException as error:
             if not _rejected_by_schema(error):
                 raise
-            # modelMutations.create stays the first call so a server that has
-            # it is asked exactly as before. A server without it rejects the
-            # request at validation, before anything runs, so the second call
-            # cannot leave two models behind. The input is imported here
-            # because a specklepy older than the method does not have it, and
-            # an import at the top would then break every server (ENG-12018).
+            # The server rejects the mutation at validation, before anything
+            # executes, so falling back cannot create a second model (ENG-12018).
             from specklepy.api.inputs.model_inputs import DocumentCreateModelInput
 
             model = client.model.create_document_model(
