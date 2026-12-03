@@ -48,7 +48,6 @@ def get_projects_for_account(
                     limit=10,
                     filter=UserProjectsFilter(
                         search=search,
-                        personalOnly=False,
                         include_implicit_access=True,
                     ),
                 )
@@ -99,7 +98,6 @@ def _get_projects_with_individual_permissions(
     filter = UserProjectsFilter(
         search=search,
         workspaceId=workspace_id,
-        personalOnly=False,
         include_implicit_access=True,
     )
 
