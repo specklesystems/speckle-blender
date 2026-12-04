@@ -97,6 +97,9 @@ def _mesh_datablock(
     # (start_face, end_face, mesh_index) so materials can be assigned per source mesh
     face_ranges: List[Tuple[int, int, int]] = []
     has_normals = any(m.vertex_normals for m in meshes)
+    # packed ARGB per merged vertex; a mesh without colours joins as opaque white
+    has_colors = any(len(m.colors) == len(m.vertices) // 3 and m.colors for m in meshes)
+    all_colors: List[int] = []
 
     vertex_offset = 0
     current_face = 0
@@ -139,6 +142,13 @@ def _mesh_datablock(
             i += vertex_count + 1
             current_face += 1
 
+        if has_colors:
+            vertex_count = len(vertices) // 3
+            if len(mesh.colors) == vertex_count:
+                all_colors.extend(mesh.colors)
+            else:
+                all_colors.extend([-1] * vertex_count)
+
         vertex_offset += len(vertices) // 3
         if current_face > start_face:
             face_ranges.append((start_face, current_face - 1, mesh_index))
@@ -151,8 +161,30 @@ def _mesh_datablock(
     else:
         blender_mesh.shade_smooth()
 
+    if has_colors and len(all_colors) == len(blender_mesh.vertices):
+        _set_vertex_colors(blender_mesh, all_colors)
+
     _assign_materials(blender_mesh, materials, face_ranges)
     return blender_mesh
+
+
+def _set_vertex_colors(blender_mesh: bpy.types.Mesh, colors: List[int]) -> None:
+    """Store packed ARGB vertex colours as the mesh's render colour attribute."""
+    import numpy as np
+
+    argb = np.asarray(colors, dtype=np.int64) & 0xFFFFFFFF
+    rgba = np.empty((len(colors), 4), dtype=np.float32)
+    rgba[:, 0] = (argb >> 16) & 0xFF
+    rgba[:, 1] = (argb >> 8) & 0xFF
+    rgba[:, 2] = argb & 0xFF
+    rgba[:, 3] = (argb >> 24) & 0xFF
+    rgba /= 255.0
+
+    attributes = blender_mesh.color_attributes
+    attribute = attributes.new("Color", "BYTE_COLOR", "POINT")
+    attribute.data.foreach_set("color_srgb", rgba.ravel())
+    attributes.active_color = attribute
+    attributes.render_color_index = attributes.find(attribute.name)
 
 
 def _assign_materials(
