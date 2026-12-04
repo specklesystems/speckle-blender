@@ -1,4 +1,4 @@
-from typing import Dict, List, cast
+from typing import Dict, List, Optional, cast
 
 import bpy
 from bpy.types import Mesh as BMesh
@@ -19,6 +19,40 @@ def mesh_to_speckle(
     """
     meshes = mesh_to_speckle_meshes(blender_object, data, units_scale, units)
     return meshes
+
+
+def _loop_colors(data: BMesh) -> Optional[List[int]]:
+    """
+    the mesh's render colour attribute as one packed ARGB int per face corner,
+    or None when the mesh has no colour attribute
+    """
+    attributes = data.color_attributes
+    index = attributes.render_color_index
+    attribute = (
+        attributes[index] if 0 <= index < len(attributes) else attributes.active_color
+    )
+    if attribute is None or attribute.domain not in ("POINT", "CORNER"):
+        return None
+    if len(attribute.data) == 0:
+        return None
+
+    import numpy as np
+
+    rgba = np.empty(len(attribute.data) * 4, dtype=np.float32)
+    attribute.data.foreach_get("color_srgb", rgba)
+    channels = np.clip(np.rint(rgba.reshape(-1, 4) * 255.0), 0, 255).astype(np.uint32)
+    packed = (
+        (channels[:, 3] << 24)
+        | (channels[:, 0] << 16)
+        | (channels[:, 1] << 8)
+        | channels[:, 2]
+    ).view(np.int32)
+
+    if attribute.domain == "POINT":
+        vertex_of_loop = np.empty(len(data.loops), dtype=np.int32)
+        data.loops.foreach_get("vertex_index", vertex_of_loop)
+        packed = packed[vertex_of_loop]
+    return packed.tolist()
 
 
 def mesh_to_speckle_meshes(
@@ -44,6 +78,7 @@ def mesh_to_speckle_meshes(
 
     # extract custom properties once for all submeshes (shared mesh data)
     mesh_properties = extract_custom_properties(data)
+    loop_colors = _loop_colors(data)
 
     # sort material indices to ensure consistent ordering
     for material_index in sorted(submesh_data.keys()):
@@ -52,6 +87,7 @@ def mesh_to_speckle_meshes(
         m_faces: List[int] = []
         m_texcoords: List[float] = []
         m_normals: List[float] = []
+        m_colors: List[int] = []
 
         vertex_counter = 0
 
@@ -93,13 +129,16 @@ def mesh_to_speckle_meshes(
                     uv = cast(MVector, uv_data.uv)
                     m_texcoords.extend([uv.x, uv.y])
 
+                if loop_colors is not None:
+                    m_colors.append(loop_colors[loop_index])
+
                 m_faces.append(vertex_counter)
                 vertex_counter += 1
 
         speckle_mesh = Mesh(
             vertices=m_verts,
             faces=m_faces,
-            colors=[],
+            colors=m_colors,
             textureCoordinates=m_texcoords,
             vertexNormals=m_normals,
             units=units,
