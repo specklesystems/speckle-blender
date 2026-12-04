@@ -5,6 +5,7 @@ from typing import List, Optional, Tuple
 from specklepy.api.inputs import CreateModelInput
 from specklepy.api.inputs.project_inputs import ProjectModelsFilter
 from specklepy.api.models.current import Model
+from specklepy.logging.exceptions import GraphQLException
 
 from ..utils.misc import format_relative_time
 from .client_cache import api_read, client_cache
@@ -51,6 +52,14 @@ def get_models_for_project(
     ]
 
 
+def _rejected_by_schema(error: GraphQLException) -> bool:
+    return any(
+        isinstance(item, dict)
+        and (item.get("extensions") or {}).get("code") == "GRAPHQL_VALIDATION_FAILED"
+        for item in error.errors or []
+    )
+
+
 def create_model(account_id: str, project_id: str, model_name: str) -> Tuple[str, str]:
     try:
         # Get cached client
@@ -58,11 +67,22 @@ def create_model(account_id: str, project_id: str, model_name: str) -> Tuple[str
         if not client:
             raise ValueError(f"Could not get client for account: {account_id}")
 
-        model = client.model.create(
-            input=CreateModelInput(
-                name=model_name, description="", project_id=project_id
+        try:
+            model = client.model.create(
+                input=CreateModelInput(
+                    name=model_name, description="", project_id=project_id
+                )
             )
-        )
+        except GraphQLException as error:
+            if not _rejected_by_schema(error):
+                raise
+            # The server rejects the mutation at validation, before anything
+            # executes, so falling back cannot create a second model (ENG-12018).
+            from specklepy.api.inputs.model_inputs import DocumentCreateModelInput
+
+            model = client.model.create_document_model(
+                DocumentCreateModelInput(name=model_name, project_id=project_id)
+            )
         return (model.id, model.name)
     except Exception as e:
         # Clear cache on error to prevent stale clients
