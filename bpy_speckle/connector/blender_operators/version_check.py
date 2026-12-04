@@ -47,17 +47,21 @@ class SPECKLE_OT_version_check(bpy.types.Operator):
 
             latest_version_str, update_url = _latest_release()
 
-            # Compare versions - if they're different, show update
-            if update_url and latest_version_str != current_version_str:
+            if latest_version_str == current_version_str:
+                self.report({"INFO"}, "You have the latest version")
+            elif update_url:
                 wm.update_available = True
                 wm.latest_version = latest_version_str
-                wm.update_url = str(update_url)  # Convert HttpUrl to string
+                wm.update_url = str(update_url)
                 self.report({"INFO"}, f"Update available: v{latest_version_str}")
             else:
-                self.report({"INFO"}, "You have the latest version")
+                self.report(
+                    {"INFO"},
+                    f"v{latest_version_str} is out, with no download for this platform",
+                )
 
         except Exception as e:
-            # A platform's feed does not exist until its first release
+            # This runs unprompted at startup, so a failed check stays out of the UI
             print(f"[Speckle] Failed to check for updates: {e}")
 
         return {"FINISHED"}
