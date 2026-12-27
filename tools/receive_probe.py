@@ -65,6 +65,9 @@ def bake_and_probe(bundle_dir: str, instance_loading_mode: str) -> Dict[str, Any
             obj.name: [round(v, 3) for v in obj.matrix_world.translation]
             for obj in objects
         },
+        "dimensions": {
+            obj.name: [round(v, 3) for v in obj.dimensions] for obj in objects
+        },
     }
 
 
@@ -100,9 +103,9 @@ def check(facts: Dict[str, Any], expect: Dict[str, Any]) -> List[str]:
     """Compare probe facts against a fixture's per-mode EXPECT_RECEIVE block.
 
     Scene structure keys are exact — an escaped object is precisely the kind of
-    *extra* entry a subset check would wave through. ``parents`` and
-    ``translations`` are subset checks so a fixture pins the objects it cares
-    about.
+    *extra* entry a subset check would wave through. ``parents``,
+    ``translations`` and ``dimensions`` are subset checks so a fixture pins the
+    objects it cares about.
     """
     failures: List[str] = []
 
@@ -124,11 +127,11 @@ def check(facts: Dict[str, Any], expect: Dict[str, Any]) -> List[str]:
         elif key == "parents":
             for name, parent in dict(wanted).items():
                 eq(f"parents[{name}]", facts["parents"].get(name), parent)
-        elif key == "translations":
+        elif key in ("translations", "dimensions"):
             for name, xyz in dict(wanted).items():
                 eq(
-                    f"translations[{name}]",
-                    facts["translations"].get(name),
+                    f"{key}[{name}]",
+                    facts[key].get(name),
                     [round(float(v), 3) for v in xyz],
                 )
         else:
