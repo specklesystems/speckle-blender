@@ -65,6 +65,7 @@ def metaball_properties(
     family_name: str,
     is_family_object: bool,
     member_count: int,
+    scale_factor: float = 1.0,
 ) -> Dict[str, Any]:
     """Metaball metadata to publish alongside (or instead of) the geometry.
 
@@ -83,7 +84,7 @@ def metaball_properties(
     for element in metaball.elements:
         element_types[element.type] = element_types.get(element.type, 0) + 1
 
-    location = blender_object.matrix_world.translation
+    location = blender_object.matrix_world.translation * scale_factor
     properties: Dict[str, Any] = {
         "familyName": family_name,
         "isFamilyObject": is_family_object,
@@ -96,8 +97,8 @@ def metaball_properties(
     if is_family_object:
         # resolution and threshold are family-wide settings that Blender only
         # reads off the basis, so they would be misleading on a child
-        properties["resolution"] = metaball.resolution
-        properties["renderResolution"] = metaball.render_resolution
+        properties["resolution"] = metaball.resolution * scale_factor
+        properties["renderResolution"] = metaball.render_resolution * scale_factor
         properties["threshold"] = metaball.threshold
 
     return {"metaball": properties}

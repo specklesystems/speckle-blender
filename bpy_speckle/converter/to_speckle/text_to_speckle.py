@@ -75,7 +75,7 @@ def handle_unfilled_text(blender_object: Object, text_data: TextCurve) -> List[M
     return []
 
 
-def text_properties(text_data: TextCurve) -> Dict[str, Any]:
+def text_properties(text_data: TextCurve, scale_factor: float = 1.0) -> Dict[str, Any]:
     """Text metadata to publish alongside the geometry.
 
     Nested under a single ``text`` key so it flattens to ``properties.text.*``
@@ -91,9 +91,9 @@ def text_properties(text_data: TextCurve) -> Dict[str, Any]:
             "body": body,
             "characterCount": len(body),
             "font": font,
-            "size": text_data.size,
-            "extrude": text_data.extrude,
-            "bevelDepth": text_data.bevel_depth,
+            "size": text_data.size * scale_factor,
+            "extrude": text_data.extrude * scale_factor,
+            "bevelDepth": text_data.bevel_depth * scale_factor,
             "alignX": text_data.align_x,
             "alignY": text_data.align_y,
         }

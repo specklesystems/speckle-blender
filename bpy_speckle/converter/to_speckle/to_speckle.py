@@ -89,7 +89,10 @@ def convert_to_speckle(
         meshes = text_to_speckle_meshes(
             blender_object, scale_factor, units, apply_modifiers
         )
-        properties = {**properties, **text_properties(blender_object.data)}
+        properties = {
+            **properties,
+            **text_properties(blender_object.data, scale_factor),
+        }
 
         if meshes:
             display_value = meshes
@@ -117,6 +120,7 @@ def convert_to_speckle(
                 role.family_name,
                 role.is_family_object,
                 role.member_count,
+                scale_factor,
             ),
         }
 
