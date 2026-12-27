@@ -1,8 +1,8 @@
 """Real size survives publish when the scene does not display metres (ENG-12493).
 
 The scene displays feet and one Blender unit is a centimetre, so a wrong unit
-label and a dropped ``scale_length`` each give a different wrong size. The
-receiving scene is a fresh one in metres.
+label and a dropped ``scale_length`` each give a different wrong size. One
+receive goes into a scene in metres, the other back into the source scale.
 """
 
 import bmesh
@@ -56,5 +56,14 @@ EXPECT_RECEIVE = {
     "INSTANCE_PROXIES": {
         "dimensions": {"Box": [1.0, 1.0, 1.0], "Wire": [1.0, 0.0, 0.0]},
         "translations": {"Placement": [3.0, 0.0, 0.0]},
+    },
+    "LINKED_DUPLICATES": {
+        "scale_length": 0.01,
+        "dimensions": {
+            "Box": [100.0, 100.0, 100.0],
+            "Wire": [100.0, 0.0, 0.0],
+            "Library.001": [100.0, 100.0, 100.0],
+        },
+        "translations": {"Library.001": [300.0, 0.0, 0.0]},
     },
 }

@@ -19,7 +19,9 @@ headless Blender session as the export, not as a standalone script.
 from typing import Any, Dict, List
 
 
-def bake_and_probe(bundle_dir: str, instance_loading_mode: str) -> Dict[str, Any]:
+def bake_and_probe(
+    bundle_dir: str, instance_loading_mode: str, scale_length: float = 1.0
+) -> Dict[str, Any]:
     """Receive the bundle into a fresh empty scene and describe the result."""
     import os
 
@@ -33,6 +35,7 @@ def bake_and_probe(bundle_dir: str, instance_loading_mode: str) -> Dict[str, Any
 
     # a fresh scene per mode keeps Blender's .001 dedup suffixes deterministic
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.unit_settings.scale_length = scale_length
     files = sorted(os.path.join(bundle_dir, f) for f in sorted(os.listdir(bundle_dir)))
     # the harness keeps the bundle directory around for re-inspection, so the
     # Model is never close()d here
@@ -127,6 +130,8 @@ def check(facts: Dict[str, Any], expect: Dict[str, Any]) -> List[str]:
         elif key == "parents":
             for name, parent in dict(wanted).items():
                 eq(f"parents[{name}]", facts["parents"].get(name), parent)
+        elif key == "scale_length":
+            continue  # an input to the bake, not a fact about its result
         elif key in ("translations", "dimensions"):
             for name, xyz in dict(wanted).items():
                 eq(

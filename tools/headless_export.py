@@ -288,7 +288,9 @@ def main() -> int:
         import receive_probe
 
         for mode in sorted(expect_receive):
-            facts = receive_probe.bake_and_probe(out_dir, mode)
+            facts = receive_probe.bake_and_probe(
+                out_dir, mode, expect_receive[mode].get("scale_length", 1.0)
+            )
             print(receive_probe.format_report(mode, facts))
             failures += [
                 f"receive[{mode}]: {failure}"
