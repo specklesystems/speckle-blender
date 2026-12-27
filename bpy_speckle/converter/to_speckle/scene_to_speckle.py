@@ -15,13 +15,12 @@ from typing import List, Optional, Dict
 
 from specklepy.objects import Base
 from specklepy.objects.models.collections.collection import Collection
-from specklepy.objects.models.units import Units
 
 from .to_speckle import convert_to_speckle
 from .instance_unpacker import InstanceUnpackResult, unpack_instances
 from .material_to_speckle import add_render_material_proxies_to_base
 from .metaball_unpacker import MetaballUnpackResult, unpack_metaballs
-from .utils import get_object_id
+from .utils import PUBLISH_UNITS, get_object_id
 
 
 # Object types with a conversion path. Anything else is skipped silently — the
@@ -43,10 +42,9 @@ def build_collection_hierarchy(
 
     # Collection instances expand the publish set: the members of an instanced
     # collection have to convert too, even when the user only picked the empty.
-    scene_units = get_scene_units(context.scene)
     instances = unpack_instances(
         objects_to_convert,
-        scene_units.value,
+        PUBLISH_UNITS,
         context.scene.unit_settings.scale_length,
     )
     objects_to_convert = instances.objects
@@ -69,7 +67,7 @@ def build_collection_hierarchy(
 
     # create the root Speckle collection
     root_collection = Collection(name=collection_name)
-    root_collection.units = get_scene_units(context.scene).value
+    root_collection.units = PUBLISH_UNITS
     root_collection["version"] = 3
 
     # maps Blender collection to Speckle collection
@@ -285,10 +283,9 @@ def convert_selected_objects(
     metaballs: Optional[MetaballUnpackResult] = None,
 ) -> List[Optional[Base]]:
     """
-    convert selected objects to Speckle format with proper units
+    convert selected objects to Speckle format, in PUBLISH_UNITS
     """
     scene = context.scene
-    units = get_scene_units(scene)
     scale_factor = scene.unit_settings.scale_length
     roles = metaballs.roles if metaballs else {}
 
@@ -301,45 +298,13 @@ def convert_selected_objects(
         speckle_obj = convert_to_speckle(
             obj,
             scale_factor,
-            units.value,
+            PUBLISH_UNITS,
             apply_modifiers,
             metaball_role=roles.get(get_object_id(obj)),
         )
         speckle_objects.append(speckle_obj)
 
     return speckle_objects
-
-
-def get_scene_units(scene) -> Units:
-    """
-    get units from Blender's unit system
-    """
-    unit_settings = scene.unit_settings
-
-    if unit_settings.system == "METRIC":
-        if unit_settings.length_unit == "METERS":
-            return Units.m
-        elif unit_settings.length_unit == "CENTIMETERS":
-            return Units.cm
-        elif unit_settings.length_unit == "MILLIMETERS":
-            return Units.mm
-        elif unit_settings.length_unit == "KILOMETERS":
-            return Units.km
-        else:
-            return Units.m
-    elif unit_settings.system == "IMPERIAL":
-        if unit_settings.length_unit == "FEET":
-            return Units.feet
-        elif unit_settings.length_unit == "INCHES":
-            return Units.inches
-        elif unit_settings.length_unit == "YARDS":
-            return Units.yards
-        elif unit_settings.length_unit == "MILES":
-            return Units.miles
-        else:
-            return Units.feet
-    else:
-        return Units.m  # default to meters
 
 
 def count_objects_in_collection(collection: Collection) -> int:

@@ -114,6 +114,8 @@ do in Blender.
 | `collection_instances` | exact set of objects still instancing a collection |
 | `parents` | `{child: parent_name}`, subset |
 | `translations` | `{object_name: [x, y, z]}` world position, subset, 3 decimals |
+| `dimensions` | `{object_name: [x, y, z]}` size in the receiving scene's units, subset, 3 decimals |
+| `scale_length` | not an assertion: the receiving scene's `scale_length`, default 1.0 |
 
 Structure keys are exact on purpose: an object escaping to Scene Collection is
 an *extra* entry, which a subset check would wave through. Receive names are

@@ -5,6 +5,12 @@ import math
 from contextlib import contextmanager
 from typing import Tuple, Optional, Dict, Any, Iterator
 
+from specklepy.objects.models.units import Units
+
+# Blender units times the scene's scale_length are metres. The scene's length_unit
+# only sets how lengths are displayed, so it must not label the coordinates (ENG-12493).
+PUBLISH_UNITS = Units.m.value
+
 """
 Python implementation of Blender's NURBS curve generation for to Speckle conversion
 from: https://blender.stackexchange.com/a/34276

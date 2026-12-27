@@ -22,6 +22,7 @@ from mathutils import Matrix
 from mathutils.geometry import interpolate_bezier
 from .mesh_to_speckle import mesh_to_speckle_meshes
 from .utils import (
+    PUBLISH_UNITS,
     nurb_make_curve,
     make_knots,
     apply_cached_properties,
@@ -141,7 +142,7 @@ def curve_to_speckle(
 
     curve_data = blender_obj.data
     matrix = blender_obj.matrix_world
-    units = "m"  # TODO: Use the unit system from the scene
+    units = PUBLISH_UNITS
 
     base = Base()
     curves = []
